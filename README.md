@@ -110,3 +110,9 @@ A foto é opcional. Quando escolhida, é copiada para uma pasta privada do app (
 ## Observação sobre o ZIP original
 
 O ZIP enviado era um protótipo React + Vite para navegador e usava `localStorage` e dados demonstrativos. Esta pasta é a versão Android real, usando componentes React Native e armazenamento local nativo.
+
+## Segurança e estado do projeto
+
+O aplicativo armazena informações localmente. Antes de distribuição comercial, valide permissões, comportamento das notificações em aparelhos reais, backup e recuperação de dados. Não inclua chaves de assinatura ou arquivos `.env` privados no Git. A documentação descreve o escopo do projeto, não uma homologação de produção.
+
+**Autor:** Diogo Alessandro de Paula.
