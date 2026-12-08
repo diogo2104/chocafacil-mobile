@@ -3,7 +3,13 @@ name: TypeScript CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '.gitignore'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - '.gitignore'
   workflow_dispatch:
 
 permissions:
