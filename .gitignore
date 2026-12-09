@@ -30,3 +30,15 @@ yarn-error.log*
 *.keystore
 .DS_Store
 Thumbs.db
+
+# Credenciais locais de assinatura e serviços de build
+credentials.json
+*.pfx
+.envrc
+.envrc.local
+*.sql.gz
+*.dump
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm
