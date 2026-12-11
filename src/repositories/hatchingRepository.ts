@@ -52,25 +52,32 @@ export async function createHatchingRecord(
 
 export async function finishHatchingRecord(id: number, chicks: number | null, endDate: string): Promise<void> {
   const db = await getDatabase();
-  await db.runAsync(
+  if (chicks !== null && (!Number.isSafeInteger(chicks) || chicks < 0)) throw new Error('Quantidade de pintinhos inválida.');
+  const result = await db.runAsync(
     `UPDATE hatchings
      SET status = 'COMPLETED', chicks = ?, end_date = ?
-     WHERE id = ? AND status = 'ACTIVE'`,
+     WHERE id = ? AND status = 'ACTIVE' AND (? IS NULL OR ? <= eggs) AND start_date <= ?`,
     chicks,
     endDate,
     id,
+    chicks,
+    chicks,
+    endDate,
   );
+  if (result.changes !== 1) throw new Error('Chocagem inativa, data ou quantidade inválida.');
 }
 
 export async function cancelHatchingRecord(id: number, endDate: string): Promise<void> {
   const db = await getDatabase();
-  await db.runAsync(
+  const result = await db.runAsync(
     `UPDATE hatchings
      SET status = 'CANCELLED', end_date = ?
-     WHERE id = ? AND status = 'ACTIVE'`,
+     WHERE id = ? AND status = 'ACTIVE' AND start_date <= ?`,
     endDate,
     id,
+    endDate,
   );
+  if (result.changes !== 1) throw new Error('Chocagem inativa ou data inválida.');
 }
 
 export async function listActiveHatchings(): Promise<Array<Hatching & { chickenName: string }>> {
