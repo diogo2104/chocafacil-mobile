@@ -34,3 +34,5 @@ jobs:
       - name: Validate project
         working-directory: .
         run: npx --no-install tsc --noEmit
+      - name: Test calendar rules
+        run: node --experimental-strip-types --test tests/date.test.mjs

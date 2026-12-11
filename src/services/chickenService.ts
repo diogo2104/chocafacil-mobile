@@ -3,9 +3,11 @@ import { cancelHatchingRecord, createHatchingRecord, finishHatchingRecord, listA
 import { countStoredNotifications, cancelHatchingNotifications, scheduleHatchingNotifications } from './notificationService';
 import { deleteChickenImage, persistChickenImage } from './imageService';
 import type { Chicken, ChickenDetail, ChickenFormData, StartHatchingInput, StartHatchingResult } from '../types/models';
-import { addDaysISO, todayISO } from '../utils/date';
+import { addDaysISO, parseISODateLocal, todayISO } from '../utils/date';
 
 function normalizeForm(data: ChickenFormData, imageUri: string | null): Omit<ChickenFormData, 'imageChanged'> {
+  if (!data.name.trim()) throw new Error('Informe o nome da galinha.');
+  if (data.breed === 'OUTRA' && !data.customBreed?.trim()) throw new Error('Informe a raça.');
   return {
     name: data.name.trim(),
     breed: data.breed,
@@ -73,9 +75,11 @@ export async function deleteChicken(id: number): Promise<void> {
 }
 
 export async function startHatching(input: StartHatchingInput): Promise<StartHatchingResult> {
-  if (!Number.isInteger(input.eggs) || input.eggs <= 0) {
+  if (!Number.isSafeInteger(input.eggs) || input.eggs <= 0) {
     throw new Error('A quantidade de ovos deve ser maior que zero.');
   }
+  parseISODateLocal(input.startDate);
+  if (input.startDate > todayISO()) throw new Error('A data inicial não pode estar no futuro.');
   const expectedDate = addDaysISO(input.startDate, 21);
   const hatching = await createHatchingRecord(input.chickenId, input.eggs, input.startDate, expectedDate);
 
@@ -102,13 +106,13 @@ export async function startHatching(input: StartHatchingInput): Promise<StartHat
 }
 
 export async function finishHatching(hatchingId: number, chicks: number | null): Promise<void> {
-  await cancelHatchingNotifications(hatchingId);
   await finishHatchingRecord(hatchingId, chicks, todayISO());
+  await cancelHatchingNotifications(hatchingId);
 }
 
 export async function cancelHatching(hatchingId: number): Promise<void> {
-  await cancelHatchingNotifications(hatchingId);
   await cancelHatchingRecord(hatchingId, todayISO());
+  await cancelHatchingNotifications(hatchingId);
 }
 
 export async function reactivateHatchingNotifications(detail: ChickenDetail): Promise<number> {
