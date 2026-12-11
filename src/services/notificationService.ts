@@ -75,7 +75,14 @@ export async function scheduleHatchingNotifications(input: {
       },
     });
 
-    await saveNotificationRecord(input.hatchingId, identifier, date.toISOString());
+    try {
+      await saveNotificationRecord(input.hatchingId, identifier, date.toISOString());
+    } catch (error) {
+      // Avoid leaving a new OS notification without its database record.
+      await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => undefined);
+      await cancelHatchingNotifications(input.hatchingId).catch(() => undefined);
+      throw error;
+    }
     scheduled += 1;
   }
 
