@@ -14,4 +14,19 @@ Antes da entrega foram feitos os seguintes testes estáticos/smoke tests no cód
 
 ## Limitação do ambiente de entrega
 
-As dependências npm não foram instaladas neste ambiente, portanto não foi possível executar `expo-doctor`, compilar o APK ou abrir um emulador Android aqui. O projeto foi preparado para Expo SDK 57 e contém `eas.json` para geração de APK. Após `npm install`, recomenda-se executar `npx expo-doctor` antes do build final.
+As dependências npm não foram instaladas neste ambiente, portanto não foi possível executar `expo-doctor`, compilar o APK ou abrir um emulador Android aqui. O projeto foi preparado para Expo SDK 54 (conforme package.json: expo ~54.0.0) e contém `eas.json` para geração de APK. A partir do lockfile versionado, execute `npm ci`, `npx expo-doctor` e `npx tsc --noEmit` antes do build final.
+
+## Roteiro de homologação Android
+
+| Cenário | Resultado esperado |
+| --- | --- |
+| Primeira abertura em modo avião | Banco vazio, cadastro disponível |
+| Reiniciar o aplicativo após cadastrar galinha | Dados e foto permanecem disponíveis |
+| Iniciar duas chocagens para a mesma galinha | Segunda operação recusada |
+| Data inválida, ano bissexto e virada de mês | Validação coerente e previsão de 21 dias |
+| Finalizar com zero, sem informar ou acima do número de ovos | Zero e ausência distintos; excesso recusado |
+| Negar permissão de notificações | Fluxo de cadastro preservado, aviso coerente |
+| Encerrar ou cancelar chocagem | Alertas futuros cancelados |
+| Atualizar APK sobre instalação de teste | Registros e histórico preservados |
+
+Executar em aparelho de teste, nunca com a única cópia de dados reais. O PR #5 contém melhorias e testes de calendário/SQLite isolado; ainda não está integrado. Esta tabela define resultados esperados, não testes executados.
