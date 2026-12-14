@@ -202,7 +202,8 @@ export default function App() {
     const { id: hatchingId, eggs } = selected.activeHatching;
     const name = selected.name;
     try {
-      await finishHatching(hatchingId, chicks);
+      const alertsRemoved = await finishHatching(hatchingId, chicks);
+      if (!alertsRemoved) Alert.alert('Chocagem finalizada', 'Alguns avisos podem continuar agendados. O aplicativo tentará removê-los na próxima abertura.');
       setDoneData({ name, eggs, chicks });
       await Promise.all([loadList(), loadSelected(selectedId)]);
       setScreen('done');
@@ -215,10 +216,14 @@ export default function App() {
   async function handleCancelHatching() {
     if (!selectedId || !selected?.activeHatching) return;
     try {
-      await cancelHatching(selected.activeHatching.id);
+      const alertsRemoved = await cancelHatching(selected.activeHatching.id);
       await Promise.all([loadList(), loadSelected(selectedId)]);
       setScreen('detail');
-      showToast('Modo de chocagem cancelado e avisos removidos.');
+      if (alertsRemoved) {
+        showToast('Modo de chocagem cancelado e avisos removidos.');
+      } else {
+        Alert.alert('Chocagem cancelada', 'Alguns avisos podem continuar agendados. O aplicativo tentará removê-los na próxima abertura.');
+      }
     } catch (error) {
       Alert.alert('Não foi possível cancelar', errorMessage(error));
     }

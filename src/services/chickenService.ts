@@ -1,5 +1,6 @@
 import { createChickenRecord, deleteChickenRecord, getChicken, listChickens, updateChickenRecord } from '../repositories/chickenRepository';
 import { cancelHatchingRecord, createHatchingRecord, finishHatchingRecord, listActiveHatchings } from '../repositories/hatchingRepository';
+import { listInactiveNotificationHatchingIds } from '../repositories/notificationRepository';
 import { countStoredNotifications, cancelHatchingNotifications, scheduleHatchingNotifications } from './notificationService';
 import { deleteChickenImage, persistChickenImage } from './imageService';
 import type { Chicken, ChickenDetail, ChickenFormData, StartHatchingInput, StartHatchingResult } from '../types/models';
@@ -105,14 +106,24 @@ export async function startHatching(input: StartHatchingInput): Promise<StartHat
   }
 }
 
-export async function finishHatching(hatchingId: number, chicks: number | null): Promise<void> {
+export async function finishHatching(hatchingId: number, chicks: number | null): Promise<boolean> {
   await finishHatchingRecord(hatchingId, chicks, todayISO());
-  await cancelHatchingNotifications(hatchingId);
+  return cleanupAfterTransition(hatchingId);
 }
 
-export async function cancelHatching(hatchingId: number): Promise<void> {
+export async function cancelHatching(hatchingId: number): Promise<boolean> {
   await cancelHatchingRecord(hatchingId, todayISO());
-  await cancelHatchingNotifications(hatchingId);
+  return cleanupAfterTransition(hatchingId);
+}
+
+async function cleanupAfterTransition(hatchingId: number): Promise<boolean> {
+  try {
+    await cancelHatchingNotifications(hatchingId);
+    return true;
+  } catch {
+    // The database transition succeeded. Retain records and retry during reconciliation.
+    return false;
+  }
 }
 
 export async function reactivateHatchingNotifications(detail: ChickenDetail): Promise<number> {
@@ -129,6 +140,13 @@ export async function reactivateHatchingNotifications(detail: ChickenDetail): Pr
 }
 
 export async function reconcileExistingNotifications(): Promise<void> {
+  try {
+    for (const id of await listInactiveNotificationHatchingIds()) {
+      await cleanupAfterTransition(id);
+    }
+  } catch {
+    // A failed cleanup must not block app startup.
+  }
   const active = await listActiveHatchings();
   for (const hatching of active) {
     const storedCount = await countStoredNotifications(hatching.id);

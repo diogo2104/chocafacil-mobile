@@ -91,12 +91,24 @@ export async function scheduleHatchingNotifications(input: {
 
 export async function cancelHatchingNotifications(hatchingId: number): Promise<void> {
   const records = await getNotificationRecords(hatchingId);
-  for (const record of records) {
-    try {
-      await Notifications.cancelScheduledNotificationAsync(record.identifier);
-    } catch {
-      // Mantém o cancelamento idempotente mesmo se o Android já removeu o alarme.
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const identifiers = new Set(records.map(record => record.identifier));
+  for (const request of scheduled) {
+    const data = request.content.data;
+    if (data?.type === 'HATCHING_DUE' && data.hatchingId === hatchingId) {
+      identifiers.add(request.identifier);
     }
+  }
+  for (const identifier of identifiers) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(identifier);
+    } catch {
+      // Android may already have removed the alarm; verify before discarding records.
+    }
+  }
+  const remaining = await Notifications.getAllScheduledNotificationsAsync();
+  if (remaining.some(request => identifiers.has(request.identifier))) {
+    throw new Error('Não foi possível remover todos os avisos. Tente novamente.');
   }
   await deleteNotificationRecords(hatchingId);
 }
