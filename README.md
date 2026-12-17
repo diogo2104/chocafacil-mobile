@@ -1,5 +1,11 @@
 # ChocaFácil — aplicativo Android offline
 
+**Resumo técnico:** Aplicativo Android offline, Expo/React Native, SQLite e notificações locais.
+
+**Para revisão de código:** [Arquitetura](docs/ARQUITETURA.md) · [Segurança](SECURITY.md) · [Revisão em andamento](https://github.com/diogo2104/chocafacil-mobile/pull/5) · [CI](https://github.com/diogo2104/chocafacil-mobile/actions)
+
+**Validação (17/12/2026):** A revisão registra sete cenários de calendário aprovados em três fusos; integração SQLite, Android e notificações reais pendentes. As alterações do PR não equivalem a uma versão homologada.
+
 Aplicativo mobile simples para cadastrar galinhas e acompanhar chocagens. O projeto foi convertido do protótipo React/Vite enviado para um aplicativo **React Native + Expo + TypeScript**, sem backend remoto e sem necessidade de internet para funcionar.
 
 ## O que já está implementado
