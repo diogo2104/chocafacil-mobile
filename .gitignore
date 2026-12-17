@@ -42,3 +42,12 @@ credentials.json
 *.sqlite-shm
 *.db-wal
 *.db-shm
+
+# GitHub Master: prevent accidental local credential tracking
+.envrc.*
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+.netrc
+.pypirc
