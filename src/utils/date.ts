@@ -71,14 +71,13 @@ export function daysBetween(startISO: string, endISO: string): number {
   return Math.round((utcCalendarMs(endISO) - utcCalendarMs(startISO)) / DAY_MS);
 }
 
-export function hatchingProgress(startDate: string, expectedDate: string): {
+export function hatchingProgress(startDate: string, expectedDate: string, today = todayISO()): {
   elapsed: number;
   remaining: number;
   percentage: number;
   dueToday: boolean;
   overdue: boolean;
 } {
-  const today = todayISO();
   const elapsed = Math.max(0, Math.min(21, daysBetween(startDate, today)));
   const rawRemaining = daysBetween(today, expectedDate);
   return {
@@ -94,7 +93,9 @@ export function notificationTimesForDate(expectedDate: string): Date[] {
   const base = parseISODateLocal(expectedDate);
   const times: Date[] = [];
   for (let hour = 0; hour < 24; hour += 2) {
-    times.push(new Date(base.getFullYear(), base.getMonth(), base.getDate(), hour, 0, 0, 0));
+    const slot = new Date(base.getTime());
+    slot.setHours(hour, 0, 0, 0);
+    times.push(slot);
   }
   return times;
 }
