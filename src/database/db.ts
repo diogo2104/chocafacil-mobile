@@ -4,7 +4,10 @@ let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!databasePromise) {
-    databasePromise = SQLite.openDatabaseAsync('chocafacil.db');
+    databasePromise = SQLite.openDatabaseAsync('chocafacil.db').catch((error) => {
+      databasePromise = null;
+      throw error;
+    });
   }
   return databasePromise;
 }

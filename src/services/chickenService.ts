@@ -1,11 +1,14 @@
 import { createChickenRecord, deleteChickenRecord, getChicken, listChickens, updateChickenRecord } from '../repositories/chickenRepository';
 import { cancelHatchingRecord, createHatchingRecord, finishHatchingRecord, listActiveHatchings } from '../repositories/hatchingRepository';
+import { listInactiveNotificationHatchingIds } from '../repositories/notificationRepository';
 import { countStoredNotifications, cancelHatchingNotifications, scheduleHatchingNotifications } from './notificationService';
 import { deleteChickenImage, persistChickenImage } from './imageService';
 import type { Chicken, ChickenDetail, ChickenFormData, StartHatchingInput, StartHatchingResult } from '../types/models';
-import { addDaysISO, todayISO } from '../utils/date';
+import { addDaysISO, parseISODateLocal, todayISO } from '../utils/date';
 
 function normalizeForm(data: ChickenFormData, imageUri: string | null): Omit<ChickenFormData, 'imageChanged'> {
+  if (!data.name.trim()) throw new Error('Informe o nome da galinha.');
+  if (data.breed === 'OUTRA' && !data.customBreed?.trim()) throw new Error('Informe a raça.');
   return {
     name: data.name.trim(),
     breed: data.breed,
@@ -73,9 +76,11 @@ export async function deleteChicken(id: number): Promise<void> {
 }
 
 export async function startHatching(input: StartHatchingInput): Promise<StartHatchingResult> {
-  if (!Number.isInteger(input.eggs) || input.eggs <= 0) {
+  if (!Number.isSafeInteger(input.eggs) || input.eggs <= 0) {
     throw new Error('A quantidade de ovos deve ser maior que zero.');
   }
+  parseISODateLocal(input.startDate);
+  if (input.startDate > todayISO()) throw new Error('A data inicial não pode estar no futuro.');
   const expectedDate = addDaysISO(input.startDate, 21);
   const hatching = await createHatchingRecord(input.chickenId, input.eggs, input.startDate, expectedDate);
 
@@ -101,14 +106,24 @@ export async function startHatching(input: StartHatchingInput): Promise<StartHat
   }
 }
 
-export async function finishHatching(hatchingId: number, chicks: number | null): Promise<void> {
-  await cancelHatchingNotifications(hatchingId);
+export async function finishHatching(hatchingId: number, chicks: number | null): Promise<boolean> {
   await finishHatchingRecord(hatchingId, chicks, todayISO());
+  return cleanupAfterTransition(hatchingId);
 }
 
-export async function cancelHatching(hatchingId: number): Promise<void> {
-  await cancelHatchingNotifications(hatchingId);
+export async function cancelHatching(hatchingId: number): Promise<boolean> {
   await cancelHatchingRecord(hatchingId, todayISO());
+  return cleanupAfterTransition(hatchingId);
+}
+
+async function cleanupAfterTransition(hatchingId: number): Promise<boolean> {
+  try {
+    await cancelHatchingNotifications(hatchingId);
+    return true;
+  } catch {
+    // The database transition succeeded. Retain records and retry during reconciliation.
+    return false;
+  }
 }
 
 export async function reactivateHatchingNotifications(detail: ChickenDetail): Promise<number> {
@@ -125,6 +140,13 @@ export async function reactivateHatchingNotifications(detail: ChickenDetail): Pr
 }
 
 export async function reconcileExistingNotifications(): Promise<void> {
+  try {
+    for (const id of await listInactiveNotificationHatchingIds()) {
+      await cleanupAfterTransition(id);
+    }
+  } catch {
+    // A failed cleanup must not block app startup.
+  }
   const active = await listActiveHatchings();
   for (const hatching of active) {
     const storedCount = await countStoredNotifications(hatching.id);

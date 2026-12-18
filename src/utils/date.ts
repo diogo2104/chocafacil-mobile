@@ -5,7 +5,7 @@ function pad(value: number): string {
 }
 
 export function toISODateLocal(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${String(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export function todayISO(): string {
@@ -13,18 +13,25 @@ export function todayISO(): string {
 }
 
 export function parseISODateLocal(value: string): Date {
-  const parts = value.split('-').map(Number);
-  if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('Data inválida.');
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
+  if (year < 1 || year > 9999) throw new Error('Data inválida.');
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(12, 0, 0, 0);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
     throw new Error('Data inválida.');
   }
-  const [year, month, day] = parts as [number, number, number];
-  return new Date(year, month - 1, day, 12, 0, 0, 0);
+  return date;
 }
 
 export function addDaysISO(value: string, days: number): string {
+  if (!Number.isSafeInteger(days)) throw new Error('Intervalo inválido.');
   const date = parseISODateLocal(value);
   date.setDate(date.getDate() + days);
-  return toISODateLocal(date);
+  const result = toISODateLocal(date);
+  parseISODateLocal(result);
+  return result;
 }
 
 export function formatDateBR(value: string): string {
@@ -36,18 +43,13 @@ export function formatDateBR(value: string): string {
 export function parseDateBR(value: string): string | null {
   const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
+  const iso = `${match[3]}-${match[2]}-${match[1]}`;
+  try {
+    parseISODateLocal(iso);
+    return iso;
+  } catch {
     return null;
   }
-  return toISODateLocal(date);
 }
 
 export function maskDateBR(value: string): string {
@@ -58,22 +60,24 @@ export function maskDateBR(value: string): string {
 }
 
 function utcCalendarMs(value: string): number {
-  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
-  return Date.UTC(year, month - 1, day);
+  const local = parseISODateLocal(value);
+  const utc = new Date(0);
+  utc.setUTCFullYear(local.getFullYear(), local.getMonth(), local.getDate());
+  utc.setUTCHours(0, 0, 0, 0);
+  return utc.getTime();
 }
 
 export function daysBetween(startISO: string, endISO: string): number {
   return Math.round((utcCalendarMs(endISO) - utcCalendarMs(startISO)) / DAY_MS);
 }
 
-export function hatchingProgress(startDate: string, expectedDate: string): {
+export function hatchingProgress(startDate: string, expectedDate: string, today = todayISO()): {
   elapsed: number;
   remaining: number;
   percentage: number;
   dueToday: boolean;
   overdue: boolean;
 } {
-  const today = todayISO();
   const elapsed = Math.max(0, Math.min(21, daysBetween(startDate, today)));
   const rawRemaining = daysBetween(today, expectedDate);
   return {
@@ -89,7 +93,9 @@ export function notificationTimesForDate(expectedDate: string): Date[] {
   const base = parseISODateLocal(expectedDate);
   const times: Date[] = [];
   for (let hour = 0; hour < 24; hour += 2) {
-    times.push(new Date(base.getFullYear(), base.getMonth(), base.getDate(), hour, 0, 0, 0));
+    const slot = new Date(base.getTime());
+    slot.setHours(hour, 0, 0, 0);
+    times.push(slot);
   }
   return times;
 }

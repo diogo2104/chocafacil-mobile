@@ -41,3 +41,14 @@ export async function deleteNotificationRecords(hatchingId: number): Promise<voi
   const db = await getDatabase();
   await db.runAsync('DELETE FROM scheduled_notifications WHERE hatching_id = ?', hatchingId);
 }
+
+export async function listInactiveNotificationHatchingIds(): Promise<number[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ hatching_id: number }>(
+    `SELECT DISTINCT n.hatching_id
+     FROM scheduled_notifications n
+     JOIN hatchings h ON h.id = n.hatching_id
+     WHERE h.status <> 'ACTIVE'`,
+  );
+  return rows.map(row => row.hatching_id);
+}
