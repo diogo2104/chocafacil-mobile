@@ -1,5 +1,5 @@
 # ChocaFácil — aplicativo Android offline
- 
+  
 **Resumo técnico:** Aplicativo Android offline, Expo/React Native, SQLite e notificações locais.
 
 **Para revisão de código:** [Arquitetura](docs/ARQUITETURA.md) · [Segurança](SECURITY.md) · [Revisão em andamento](https://github.com/diogo2104/chocafacil-mobile/pull/5) · [CI](https://github.com/diogo2104/chocafacil-mobile/actions)
